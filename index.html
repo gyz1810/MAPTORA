@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MapTorá · Yesod Hadat</title>
+<meta name="description" content="MapTorá: ubicación y foto de cada Sefer Torá de la Congregación Sefaradí Yesod Hadat, historial, cronograma y registro de pisulim.">
+<meta property="og:title" content="MapTorá · Yesod Hadat">
+<meta property="og:description" content="Ubicación y foto de cada Sefer. Historial y cronograma. Registro de pisulim. Todo en un solo lugar.">
+<meta property="og:image" content="https://maptora.vercel.app/portada.jpg">
+<meta name="theme-color" content="#071330">
+<link rel="icon" href="icono.png"><link rel="apple-touch-icon" href="icono.png">
+<meta name="claude:search" content="Registro de los Sifrei Torá de un Bet Hakneset: en qué salón está cada uno, cuándo se lee, quién lo donó y desde cuándo está. Lleva préstamos (Punta del Este, Miramar, eventos), una agenda de uso por salón, errores encontrados con foto y si se corrigieron, y el registro de revisiones del Sofer cada Shabat o fiesta. Un administrador con PIN maneja todo y los colaboradores entran con su propio PIN y permisos. Se llama MapTorá: portada azul noche y dorado con un tik sefaradí y el logo de la congregación, y un plano de salones que muestra dónde está cada Sefer; tarjetas con la foto de cada Sefer en marco de arco.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdfbf7,#120a0e);--ink:light-dark(#22141a,#f4eef1);--soft:light-dark(#6d5a63,#bfaeb6);--wine:light-dark(#13285e,#1a3270);--deep:#071330;--gold:#d9ae48;--gold2:#f4dc92;--mist:light-dark(#ffffff,#1e1117);--line:light-dark(#eadfd3,#3a2530);--acc:light-dark(#0a5fd8,#6aa8ff);--red:light-dark(#c3242f,#ff6b74);--amb:light-dark(#a85a00,#ffb357);--ok:light-dark(#0a5fd8,#6aa8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;color:#fff;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e2bf63' stroke-opacity='.14'%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3Cpath d='M0 0L8 8M56 0L48 8M0 56L8 48M56 56L48 48'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(120% 90% at 80% 10%,#1d3c86 0%,#13285e 45%,#071330 100%);padding:18px 16px 0}
+.hero .in{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:clamp(60px,12vw,96px);height:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.brand .nom{width:auto;height:clamp(40px,8.5vw,60px)}
+.brand span{display:block;color:var(--gold2);font-size:clamp(13px,2.6vw,16px);line-height:1.2}
+.brand b{display:block;font:700 clamp(24px,5.4vw,36px)/1.05 "Frank Ruhl Libre",serif;color:var(--gold)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:20px;align-items:end;padding:22px 0 18px}
+@media(max-width:720px){.main{grid-template-columns:minmax(0,1fr)}}
+.main h1{font-size:clamp(46px,11vw,84px);letter-spacing:-.01em}
+.main p{margin:12px 0 0;color:#e3eaf7;max-width:34em;font-size:17px;line-height:1.5}
+.lema b{color:var(--gold2);font-weight:500}
+.plano{width:100%;border:1.5px solid var(--gold);border-radius:14px;padding:12px;background:rgba(2,12,34,.45);backdrop-filter:blur(2px)}
+.plano h3{font:500 15px/1.2 Rubik,sans-serif;color:var(--gold2);display:flex;gap:6px;align-items:center;margin:0 0 10px}
+.plano h3 svg{width:16px;height:20px;flex:none}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:2px solid rgba(217,174,72,.85);border-radius:4px;overflow:hidden}
+.room{position:relative;border:1px solid rgba(217,174,72,.45);background:rgba(255,255,255,.04);color:#fff;text-align:start;padding:9px 10px 10px;min-height:76px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.room:hover{background:rgba(244,220,146,.12)}
+.room.wide{grid-column:1/-1}
+.room b{font-weight:500;font-size:14px;line-height:1.2;padding-inline-end:16px}
+.room .pin{position:absolute;top:8px;inset-inline-end:8px;width:12px;height:16px}
+.room .tks{display:flex;flex-wrap:wrap;gap:4px;align-items:end;font-size:15px;font-weight:500;color:var(--gold2)}
+.room .tks svg{width:15px;height:23px}
+.out{margin-top:8px;border:1.5px dashed rgba(255,179,87,.8);border-radius:4px;background:rgba(255,179,87,.08)}
+.out .tks{color:#ffcf8f}
+.plano .vacio{color:#d6e0f2;font-size:14px;margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(217,174,72,.55)}
+.stats div{padding:12px 10px 14px;border-inline-start:1px solid rgba(217,174,72,.3)}
+.stats div:first-child{border-inline-start:0;padding-inline-start:0}
+.stats b{display:block;font:700 clamp(30px,6vw,42px)/1 "Frank Ruhl Libre",serif;color:var(--gold2)}
+.stats span{font-size:13px;color:#d6e0f2}
+.stats .hot b{color:#ff8a93}
+.arches{height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='18'%3E%3Cpath d='M2 18V11C2 6 6 3 12 0C18 3 22 6 22 11V18' fill='none' stroke='%23d9ae48' stroke-opacity='.7'/%3E%3C/svg%3E") repeat-x bottom/24px 18px;margin:0 -16px}
+.cover{position:relative;margin:0 -16px;background:linear-gradient(90deg,#1c3359,#021a40 50%,#011632)}
+.cover img{display:block;width:100%;max-width:1240px;height:auto;margin:0 auto}
+@media(min-width:1241px){.cover img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}}
+.cover .who{position:absolute;top:10px;inset-inline-end:12px}
+.cover .who>span{background:rgba(2,16,40,.7);padding:4px 10px;border-radius:999px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hero{padding-top:0!important}
+.panel{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;padding:18px 0 16px;align-items:stretch}
+.panel .stats{grid-template-columns:repeat(2,minmax(0,1fr));border:0;gap:10px;align-content:start}
+.panel .stats div,.panel .stats div:first-child{border:1px solid rgba(217,174,72,.45);border-radius:12px;padding:14px;background:rgba(255,255,255,.04)}
+@media(max-width:720px){.panel{grid-template-columns:minmax(0,1fr)}.panel .stats{order:-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.panel .stats div,.panel .stats div:first-child{padding:10px 8px}.cover .who>span{display:none}.cover .who{position:static;justify-content:flex-end;padding:8px 12px 0}}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:#d6e0f2}
+.wb{border:1px solid var(--gold);background:transparent;color:var(--gold2);border-radius:999px;padding:6px 16px;min-height:42px;font-weight:500}
+.wb.on{background:var(--gold);color:#071330;border-color:var(--gold)}
+@media(max-width:520px){.who>span{display:none}.main{padding-top:16px}.stats span{font-size:12px}}
+</style>
+<header class="hero">
+  <div class="cover">
+    <img srcset="portada-900.jpg 900w, portada.jpg 1672w" sizes="(max-width:1240px) 100vw, 1240px" src="portada.jpg" width="1672" height="941" alt="MapTorá, Congregación Sefaradí Yesod Hadat: ubicación, cronograma, historial y pisulim de los Sifrei Torá">
+    <div class="who" id="who"></div>
+  </div>
+  <h1 class="sr">MapTorá</h1>
+  <div class="in">
+    <div class="panel">
+      <div class="plano" id="plano" aria-label="Plano: en qué salón está cada Sefer"></div>
+      <div class="stats" id="stats">
+        <div><b id="s1">–</b><span>Sefarim</span></div>
+        <div><b id="s2">–</b><span>En el knis</span></div>
+        <div><b id="s3">–</b><span>Prestados</span></div>
+        <div><b id="s4">–</b><span>Pisulim pendientes</span></div>
+      </div>
+    </div>
+    <div class="arches"></div>
+  </div>
+</header>
+
+<style>
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 6px 14px -12px rgba(7,19,48,.5)}
+nav.tabs .scroll{max-width:1240px;margin:0 auto;display:flex;gap:4px;padding:8px 12px}
+nav.tabs a{flex:none;padding:10px 16px;border-radius:999px;text-decoration:none;color:var(--soft);font-weight:500;min-height:44px;display:flex;align-items:center;gap:6px}
+nav.tabs a[hidden]{display:none}
+nav.tabs a[aria-current]{background:var(--wine);color:var(--gold2)}
+nav.tabs i{font-style:normal;font-size:12px;background:var(--red);color:#fff;border-radius:999px;padding:0 6px}
+</style>
+<nav class="tabs"><div class="scroll" id="tabs">
+  <a href="#sefarim" data-t="sefarim">Sefarim</a>
+  <a href="#prestamos" data-t="prestamos">Préstamos</a>
+  <a href="#agenda" data-t="agenda">Agenda</a>
+  <a href="#errores" data-t="errores">Errores</a>
+  <a href="#revisiones" data-t="revisiones">Revisión del Sofer</a>
+  <a href="#equipo" data-t="equipo" id="tab-equipo" hidden>Equipo</a>
+</div></nav>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+.firma{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--soft);font-size:13px}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.head h2{font-size:32px;color:light-dark(#13285e,#f4dc92)}
+.btn{border:0;border-radius:10px;padding:10px 18px;min-height:44px;background:var(--wine);color:#fff;font-weight:500;box-shadow:inset 0 0 0 1px rgba(217,174,72,.55)}
+.btn.alt{background:var(--mist);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.del{background:transparent;color:var(--red);border:1px solid var(--red)}
+.note{color:var(--soft);font-size:14px}
+.msg{background:var(--mist);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.search{width:100%;max-width:360px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;min-height:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:18px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:8px}.card h3{font-size:18px}.grid .card .pic .chip{font-size:11px;padding:2px 8px;white-space:normal;text-align:center;width:max-content;max-width:90%}}
+.card{background:var(--mist);border:1px solid var(--line);border-radius:16px;text-align:start;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 24px -18px rgba(7,19,48,.55);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 16px 30px -18px rgba(7,19,48,.7)}
+.card .pic{position:relative;aspect-ratio:4/5;border-radius:50% 50% 10px 10px/32% 32% 10px 10px;overflow:hidden;border:2px solid var(--gold);background:radial-gradient(80% 60% at 50% 30%,#1d3c86,#071330);display:grid;place-items:center}
+.card .pic>svg{width:46%;height:auto;opacity:.9}
+.card .pic img,.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.card .pic .chip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.card .bd{padding:0 4px 4px;display:grid;gap:3px}
+.card h3{font-size:22px;color:light-dark(#13285e,#f4dc92)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;border-radius:999px;padding:2px 10px;width:fit-content}
+.chip.ok{background:light-dark(#e3eeff,#14284a);color:var(--ok)}
+.chip.prest{background:light-dark(#fff0dc,#3b2508);color:var(--amb)}
+.chip.err{background:light-dark(#ffe4e6,#40141a);color:var(--red)}
+.chip.gray{background:var(--line);color:var(--soft)}
+.row{background:var(--mist);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin-bottom:10px}
+.row h3{font-size:19px;margin-bottom:2px}
+.row .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.row p{margin:2px 0}
+.thumbs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.thumbs figure{margin:0;font-size:12px;color:var(--soft)}
+.thumbs img{width:120px;height:90px;object-fit:cover;border-radius:8px;display:block}
+.bigstate{border-radius:14px;padding:16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.bigstate.yes{background:light-dark(#e3eeff,#14284a)}
+.bigstate.no{background:light-dark(#ffe4e6,#40141a)}
+.bigstate b{font:700 24px/1.1 "Frank Ruhl Libre",serif;display:block}
+h4{margin:22px 0 8px;font-size:15px;color:var(--soft);font-weight:600}
+details summary{cursor:pointer;color:var(--soft);font-weight:600;margin:18px 0 8px;min-height:44px;display:flex;align-items:center}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr)}.row .acts{justify-content:flex-start}}
+</style>
+<main>
+  <div class="msg" id="status">Cargando los datos del knis…</div>
+  <section id="v-sefarim" hidden></section>
+  <section id="v-prestamos" hidden></section>
+  <section id="v-agenda" hidden></section>
+  <section id="v-errores" hidden></section>
+  <section id="v-revisiones" hidden></section>
+  <section id="v-equipo" hidden></section>
+  <footer class="firma">Páginas Web Zaqui Juejati</footer>
+</main>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(10,4,8,.55);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .box{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 24px}
+@media(min-width:700px){#sheet{align-items:center}#sheet .box{border-radius:18px}}
+#sheet .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+#sheet h2{font-size:26px}
+.x{border:0;background:var(--mist);border-radius:999px;width:44px;height:44px;font-size:22px}
+.fld{display:grid;gap:4px;margin-bottom:12px}
+.fld label{font-size:14px;font-weight:500;color:var(--soft)}
+.fld input:not([type=checkbox]),.fld select,.fld textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;min-height:44px}
+.chk{display:flex;align-items:center;gap:10px;grid-template-columns:none}
+.chk input{width:22px;height:22px;accent-color:var(--wine)}
+.chk label{color:var(--ink);font-size:16px}
+.checks{display:grid;gap:2px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.checks label{display:flex;gap:10px;align-items:center;min-height:40px;color:var(--ink);font-size:16px}
+.checks input{width:20px;height:20px;accent-color:var(--wine)}
+.ph img{max-width:180px;border-radius:8px;display:block;margin-bottom:6px}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dl{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;margin:12px 0}
+.dl dt{color:var(--soft);font-size:14px}.dl dd{margin:0}
+.big{border-radius:12px;overflow:hidden;margin-bottom:8px}
+.big img{width:100%;max-height:340px;object-fit:cover;display:block}
+.mini{border-top:1px solid var(--line);padding:8px 0;font-size:15px}
+.warn{color:var(--red);font-size:14px;font-weight:500}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;max-width:90vw}
+#toast[hidden]{display:none}
+</style>
+<div id="sheet" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+{
+const COLS=['torot','prestamos','agenda','errores','revisiones'];
+const S={};COLS.forEach(c=>S[c]=new Map());
+let db=null,assets=null,tab='sefarim',modal=null,q='',loaded=0;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+const fd=s=>s?String(s).split('-').reverse().join('/'):'—';
+const pic=id=>id?`<img src="https://jdkzgrajhwmygzvhyavd.supabase.co/storage/v1/object/public/fotos/${esc(id)}" alt="" loading="lazy">`:'';
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const list=c=>[...S[c].values()];
+const tname=id=>S.torot.get(id)?.nombre||'Sefer eliminado';
+const MINI='<svg viewBox="0 0 120 160" aria-hidden="true"><rect x="40" y="46" width="40" height="92" fill="#fbf5e8"/><g fill="#d9ae48" stroke="#8f6a14" stroke-width="1.5"><path d="M8 50 Q24 22 40 50 V140 H8 Z"/><path d="M80 50 Q96 22 112 50 V140 H80 Z"/><circle cx="24" cy="14" r="7"/><circle cx="96" cy="14" r="7"/><rect x="22" y="20" width="4" height="10"/><rect x="94" y="20" width="4" height="10"/></g></svg>';
+const DEST=['Punta del Este','Miramar','Evento particular','Otro'];
+const OCAS=['Shabat','Rosh Hashaná','Yom Kipur','Sucot','Shemini Atzeret / Simjat Torá','Janucá','Purim','Pésaj','Shavuot','Rosh Jodesh','Ayuno','Otra'];
+let lastSofer='';try{lastSofer=localStorage.getItem('sofer')||''}catch(e){}
+
+/* ---------- Supabase ---------- */
+const SB='https://jdkzgrajhwmygzvhyavd.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impka3pncmFqaHdteWd6dmh5YXZkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODI2ODIsImV4cCI6MjExMzM1ODY4Mn0.6mWJwTLcMDMnGwu5CB3_keK2z7rnuenNz8dWaoKDC9k';
+const HDR={apikey:KEY,Authorization:'Bearer '+KEY};
+async function rpc(fn,args){
+  const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{...HDR,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw new Error(j?.message||'Error de conexión');return j;
+}
+let TOKEN='';try{TOKEN=localStorage.getItem('mt_token')||''}catch(e){}
+function setTok(t){TOKEN=t||'';try{t?localStorage.setItem('mt_token',t):localStorage.removeItem('mt_token')}catch(e){}}
+db={doc:path=>{const[col,id]=path.split('/');return{
+  set:async obj=>{const d=await rpc('save_doc',{p_token:TOKEN,p_col:col,p_id:id,p_data:obj});S[col].set(id,d);render();return d},
+  delete:async()=>{await rpc('delete_doc',{p_token:TOKEN,p_col:col,p_id:id});S[col].delete(id);render()}}}};
+assets={upload:async blob=>{
+  const t=await rpc('upload_ticket',{p_token:TOKEN});const path=t+'/'+newId()+'.jpg';
+  const r=await fetch(SB+'/storage/v1/object/fotos/'+path,{method:'POST',headers:{...HDR,'Content-Type':blob.type||'image/jpeg','x-upsert':'false'},body:blob});
+  if(!r.ok)throw new Error('No se pudo subir la foto');return{id:path};
+}};
+async function loadAll(){
+  const r=await fetch(SB+'/rest/v1/docs?select=col,id,data&limit=10000',{headers:HDR});
+  if(!r.ok)throw new Error('No se pudieron leer los datos');
+  const rows=await r.json();COLS.forEach(c=>S[c].clear());
+  for(const x of rows)if(S[x.col])S[x.col].set(x.id,{...x.data,id:x.id});
+}
+
+/* ---------- roles y PIN ---------- */
+let me=null,PEOPLE=null,TEAM=[];
+const PERMS=[['prestamos','Préstamos'],['agenda','Agenda'],['errores','Errores'],['revisiones','Revisión del Sofer']];
+const isAdmin=()=>me?.rol==='admin';
+const can=(col,act)=>{if(!me)return false;if(me.rol==='admin')return true;if(act==='del'||col==='torot')return false;return(me.permisos||[]).includes(col)};
+const okPin=p=>/^\d{3,8}$/.test(p);
+const EASY=(()=>{const s=new Set();for(let a=1;a<=9;a++){s.add(''+a+a+a);s.add(a+'00');for(let b=0;b<=9;b++)if(b!==a)s.add(''+a+b+a)}
+  for(let a=1;a<=7;a++){s.add(''+a+(a+1)+(a+2));s.add(''+(a+2)+(a+1)+a)}return[...s]})();
+const easyPin=()=>EASY[Math.floor(Math.random()*EASY.length)];
+const hasAdmin=()=>!!PEOPLE?.some(p=>p.rol==='admin');
+async function loadPeople(){try{PEOPLE=await rpc('personas_lista')||[]}catch(e){PEOPLE=null}}
+async function loadTeam(){if(!isAdmin()){TEAM=[];return}try{TEAM=await rpc('equipo',{p_token:TOKEN})||[]}catch(e){TEAM=[]}}
+function need(col,act){if(can(col,act))return true;if(!me){openLogin();toast('Ingresá con tu PIN')}else toast('No tenés permiso para esto');return false}
+function renderWho(){
+  const w=$('#who');$('#tab-equipo').hidden=!isAdmin();
+  if(!PEOPLE){w.innerHTML='';return}
+  if(!hasAdmin()){w.innerHTML='<button class="wb on" data-act="setup">Crear PIN de administrador</button><span>Todavía no hay administrador</span>';return}
+  w.innerHTML=me?`<span>${esc(me.nombre)} · ${isAdmin()?'Administrador':'Colaborador'}</span><button class="wb" data-act="logout">Salir</button>`:'<button class="wb on" data-act="login">Ingresar con PIN</button><span>Sin ingresar solo se puede ver</span>';
+}
+function openLogin(){
+  if(!hasAdmin())return openSetup();
+  modal={kind:'login'};
+  const ppl=PEOPLE.map(p=>({id:p.id,n:p.nombre+(p.rol==='admin'?' (administrador)':'')}));
+  show(`<div class="top"><h2>Ingresar</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+  <form id="flogin"><div class="fld"><label for="l_who">Quién sos</label><select id="l_who">${ppl.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('')}</select></div>
+  <div class="fld"><label for="l_pin">PIN</label><input id="l_pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>
+  <p class="warn" id="l_err"></p><div class="foot"><button class="btn" type="submit" id="l_btn">Entrar</button></div></form>`);
+  $('#l_pin').focus();
+}
+async function afterLogin(r){setTok(r.token);me=r.me;await loadTeam();close();render();toast('Hola '+me.nombre)}
+async function doLogin(){
+  const err=$('#l_err'),b=$('#l_btn');b.disabled=true;
+  try{const r=await rpc('login',{p_id:$('#l_who').value,p_pin:$('#l_pin').value.trim()});
+    if(r?.error){err.textContent=r.error;$('#l_pin').value='';return}
+    await afterLogin(r);
+  }catch(e){err.textContent=e.message}finally{b.disabled=false}
+}
+function openSetup(){
+  modal={kind:'setup'};
+  show(`<div class="top"><h2>Crear administrador</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+  <p class="note">El administrador agrega y edita sefarim, elimina registros y maneja el equipo de colaboradores.</p>
+  <form id="fsetup"><div class="fld"><label for="a_n">Nombre</label><input id="a_n" value="Administrador"></div>
+  <div class="fld"><label for="a_p">PIN (3 a 8 números)</label><input id="a_p" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></div>
+  <div class="fld"><label for="a_p2">Repetí el PIN</label><input id="a_p2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></div>
+  <div class="foot"><button class="btn" type="submit">Crear</button></div></form>`);
+}
+async function doSetup(){
+  const n=$('#a_n').value.trim()||'Administrador',p=$('#a_p').value.trim();
+  if(!okPin(p))return toast('El PIN tiene que tener de 3 a 8 números');
+  if(p!==$('#a_p2').value.trim())return toast('Los PIN no coinciden');
+  try{const r=await rpc('setup_admin',{p_nombre:n,p_pin:p});await loadPeople();await afterLogin(r)}catch(e){toast(e.message)}
+}
+function openAdminEdit(){
+  modal={kind:'adminedit'};
+  show(`<div class="top"><h2>Administrador</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+  <form id="fadmin"><div class="fld"><label for="e_n">Nombre</label><input id="e_n" value="${esc(me?.nombre||'Administrador')}"></div>
+  <div class="fld"><label for="e_old">PIN actual</label><input id="e_old" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>
+  <div class="fld"><label for="e_new">PIN nuevo (vacío para no cambiarlo)</label><input id="e_new" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></div>
+  <div class="foot"><button class="btn" type="submit">Guardar</button><button class="btn alt" type="button" data-act="close">Cancelar</button></div></form>`);
+}
+async function doAdminEdit(){
+  try{me=await rpc('admin_update',{p_token:TOKEN,p_old:$('#e_old').value.trim(),p_nombre:$('#e_n').value.trim(),p_new:$('#e_new').value.trim()});
+    await loadPeople();close();render();toast('Guardado')}catch(e){toast(e.message)}
+}
+function openColab(id){
+  const c=id?TEAM.find(x=>x.id===id):null;modal={kind:'colab',id:id||'',c};
+  show(`<div class="top"><h2>${c?'Editar':'Nuevo'} colaborador</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+  <form id="fcolab"><div class="fld"><label for="c_n">Nombre *</label><input id="c_n" value="${esc(c?.nombre)}"></div>
+  <div class="fld"><label for="c_p">${c?'PIN nuevo (vacío para no cambiarlo)':'PIN (lo genera la página, podés cambiarlo)'}</label>
+  <div style="display:flex;gap:8px"><input id="c_p" type="text" inputmode="numeric" autocomplete="off" maxlength="8" value="${c?'':easyPin()}" style="font-size:22px;letter-spacing:.2em;max-width:140px"><button class="btn alt" type="button" data-act="pin-gen">${c?'Generar PIN nuevo':'Otro PIN'}</button></div></div>
+  <div class="fld"><label>Qué puede anotar</label><div class="checks">${PERMS.map(([k,l])=>`<label><input type="checkbox" data-p="${k}"${(c?.permisos||[]).includes(k)?' checked':''}>${esc(l)}</label>`).join('')}</div></div>
+  ${c?`<div class="fld chk"><input type="checkbox" id="c_a"${c.activo===false?'':' checked'}><label for="c_a">Activo (puede ingresar)</label></div>`:''}
+  <div class="foot"><button class="btn" type="submit">Guardar</button><button class="btn alt" type="button" data-act="close">Cancelar</button>${c?`<button class="btn del" type="button" data-act="del" data-c="colab" data-id="${esc(c.id)}">Eliminar</button>`:''}</div></form>`);
+}
+async function saveColab(){
+  const n=$('#c_n').value.trim(),p=$('#c_p').value.trim(),c=modal.c;
+  if(!n)return toast('Falta el nombre');
+  if((!c||p)&&!okPin(p))return toast('El PIN tiene que tener de 3 a 8 números');
+  try{await rpc('equipo_save',{p_token:TOKEN,p_id:c?c.id:null,p_nombre:n,p_pin:p||null,p_permisos:[...document.querySelectorAll('#fcolab [data-p]:checked')].map(i=>i.dataset.p),p_activo:c?$('#c_a').checked:true});
+    await Promise.all([loadTeam(),loadPeople()]);render();
+    if(p)showPin(n,p);else{close();toast('Guardado')}
+  }catch(e){toast(e.message)}
+}
+function showPin(n,p){
+  modal={kind:'pin'};const msg=`Hola ${n}, tu PIN para la página de Sifrei Torá del knis es ${p}`;
+  show(`<div class="top"><h2>PIN de ${esc(n)}</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+  <p style="font:700 56px/1 'Frank Ruhl Libre',serif;letter-spacing:.15em;margin:8px 0 12px">${esc(p)}</p>
+  <p class="note">Pasáselo ahora: por seguridad la página no lo vuelve a mostrar. Si se lo olvida, entrá a Editar y generá uno nuevo.</p>
+  <div class="foot"><button class="btn" data-act="pin-copy" data-m="${esc(msg)}">Copiar mensaje</button><button class="btn alt" data-act="close">Listo</button></div>`);
+}
+
+const openLoan=tid=>list('prestamos').find(p=>p.torahId===tid&&!p.devuelto);
+const pendErr=tid=>list('errores').filter(e=>e.torahId===tid&&!e.corregido);
+function status(t){
+  const l=openLoan(t.id);
+  if(l)return{k:'prest',txt:'Prestado · '+l.destino};
+  const pe=pendErr(t.id);
+  if(pe.some(e=>e.pasul))return{k:'err',txt:'No usar · error sin corregir'};
+  return{k:'ok',txt:'En el knis'};
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3500)}
+
+/* ---------- specs ---------- */
+const SPEC={
+ torot:{t:'Sefer Torá',f:[
+  {n:'nombre',l:'Nombre o identificación',req:1},
+  {n:'salon',l:'Salón donde está',list:1},
+  {n:'lectura',l:'Cuándo se lee (ej. Shabat Shajarit, lunes y jueves)'},
+  {n:'donante',l:'Quién lo donó'},
+  {n:'dedicatoria',l:'Dedicatoria / Leilui nishmat'},
+  {n:'ingreso',l:'Fecha de ingreso al Bet Hakneset',t:'date'},
+  {n:'foto',l:'Foto',t:'photo'},
+  {n:'notas',l:'Notas',t:'textarea'}]},
+ prestamos:{t:'Préstamo',f:[
+  {n:'torahId',l:'Sefer Torá',t:'torah',req:1},
+  {n:'destino',l:'Destino',t:'select',o:DEST},
+  {n:'detalle',l:'Para quién / qué evento'},
+  {n:'responsable',l:'Responsable'},
+  {n:'telefono',l:'Teléfono',t:'tel'},
+  {n:'salida',l:'Fecha de salida',t:'date',def:today},
+  {n:'regreso',l:'Vuelve el (previsto)',t:'date'},
+  {n:'devuelto',l:'Devuelto el',t:'date',edit:1},
+  {n:'notas',l:'Notas',t:'textarea'}]},
+ agenda:{t:'Programar uso',f:[
+  {n:'torahId',l:'Sefer Torá',t:'torah',req:1},
+  {n:'salon',l:'Salón',list:1,req:1},
+  {n:'fecha',l:'Fecha',t:'date',req:1},
+  {n:'hora',l:'Hora',t:'time'},
+  {n:'motivo',l:'Motivo (ej. Bar Mitzvá, Shabat Jatán)'}]},
+ errores:{t:'Error en el Sefer',f:[
+  {n:'torahId',l:'Sefer Torá',t:'torah',req:1},
+  {n:'fecha',l:'Fecha en que se encontró',t:'date',def:today},
+  {n:'encontro',l:'Quién lo encontró'},
+  {n:'ubicacion',l:'Dónde (libro, parashá, columna, renglón)'},
+  {n:'descripcion',l:'Cuál es el error',t:'textarea',req:1},
+  {n:'pasul',l:'No se puede leer hasta corregirlo',t:'check'},
+  {n:'foto',l:'Foto del error',t:'photo'},
+  {n:'corregido',l:'Ya fue corregido',t:'check'},
+  {n:'fechaCorr',l:'Fecha de corrección',t:'date'},
+  {n:'corrigio',l:'Quién lo corrigió'},
+  {n:'fotoDespues',l:'Foto después de corregir',t:'photo'}]},
+ revisiones:{t:'Revisión del Sofer',f:[
+  {n:'fecha',l:'Fecha',t:'date',def:today,req:1},
+  {n:'ocasion',l:'Shabat o fiesta',t:'select',o:OCAS},
+  {n:'parasha',l:'Parashá / detalle'},
+  {n:'sofer',l:'Sofer',req:1,def:()=>me?.rol==='colab'?me.nombre:lastSofer},
+  {n:'torot',l:'Sefarim revisados',t:'checks'},
+  {n:'resultado',l:'Resultado',t:'select',o:['Todo en orden','Con observaciones']},
+  {n:'notas',l:'Observaciones',t:'textarea'}]}
+};
+
+/* ---------- form ---------- */
+function field(f,v,isEdit){
+  if(f.edit&&!isEdit)return'';
+  const id='f_'+f.n,lab=`<label for="${id}">${esc(f.l)}${f.req?' *':''}</label>`;
+  if(f.t==='textarea')return`<div class="fld">${lab}<textarea id="${id}" rows="3">${esc(v)}</textarea></div>`;
+  if(f.t==='select')return`<div class="fld">${lab}<select id="${id}">${f.o.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+  if(f.t==='torah'){const ts=list('torot').sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+    return`<div class="fld">${lab}<select id="${id}"><option value="">Elegí…</option>${ts.map(t=>`<option value="${esc(t.id)}"${t.id===v?' selected':''}>${esc(t.nombre)}${t.salon?' · '+esc(t.salon):''}</option>`).join('')}</select></div>`}
+  if(f.t==='check')return`<div class="fld chk"><input type="checkbox" id="${id}"${v?' checked':''}><label for="${id}">${esc(f.l)}</label></div>`;
+  if(f.t==='checks'){const ts=list('torot').sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+    const sel=Array.isArray(v)?v:ts.filter(t=>!openLoan(t.id)).map(t=>t.id);
+    return`<div class="fld"><label>${esc(f.l)}</label><div class="checks" id="${id}">${ts.length?ts.map((t,i)=>`<label><input type="checkbox" id="${id}_${i}" data-v="${esc(t.id)}"${sel.includes(t.id)?' checked':''}>${esc(t.nombre)}${openLoan(t.id)?' <span class="note">(prestado)</span>':''}</label>`).join(''):'<span class="note">Primero cargá los sefarim.</span>'}</div></div>`}
+  if(f.t==='photo')return`<div class="fld">${lab}<div class="ph">${v?pic(v):''}${assets?`<input type="file" accept="image/*" id="${id}">`:'<span class="note">Para subir fotos hace falta permiso de editor en esta página.</span>'}</div></div>`;
+  const dl=f.list?` list="dl_${f.n}"`:'';
+  const opts=f.list?`<datalist id="dl_${f.n}">${[...new Set(list('torot').map(t=>t.salon).concat(list('agenda').map(a=>a.salon)).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`:'';
+  return`<div class="fld">${lab}<input id="${id}" type="${f.t||'text'}" value="${esc(v)}"${dl}>${opts}</div>`;
+}
+function readForm(spec,old){
+  const vals={},files={};
+  for(const f of spec.f){const el=document.getElementById('f_'+f.n);if(!el){continue}
+    if(f.t==='check')vals[f.n]=el.checked;
+    else if(f.t==='checks')vals[f.n]=[...el.querySelectorAll('input:checked')].map(i=>i.dataset.v);
+    else if(f.t==='photo'){vals[f.n]=old?.[f.n]||'';if(el.files&&el.files[0])files[f.n]=el.files[0]}
+    else vals[f.n]=el.value.trim();}
+  return{vals,files};
+}
+async function shrink(file){
+  try{const bm=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bm.width,bm.height));
+    const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85));}catch(e){return file}
+}
+
+/* ---------- modal ---------- */
+function show(html){$('#box').innerHTML=html;$('#sheet').hidden=false;document.body.style.overflow='hidden'}
+function close(){$('#sheet').hidden=true;modal=null;document.body.style.overflow=''}
+function openForm(col,id,preset){
+  const sp=SPEC[col],old=id?S[col].get(id):null,isEdit=!!old;
+  const vals=preset||{};
+  modal={kind:'form',col,id:id||newId(),isEdit,old};
+  const body=sp.f.map(f=>{let v=f.n in vals?vals[f.n]:old?old[f.n]:(typeof f.def==='function'?f.def():f.def);return field(f,v,isEdit)}).join('');
+  show(`<div class="top"><h2>${isEdit?'Editar':'Nuevo'}: ${esc(sp.t)}</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+  <form id="frm">${body}${old?.por?`<p class="note">Anotado por ${esc(old.por)}${old.editadoPor?' · última edición: '+esc(old.editadoPor):''}</p>`:''}<div class="foot"><button class="btn" type="submit" id="savebtn">Guardar</button><button class="btn alt" type="button" data-act="close">Cancelar</button>${isEdit&&can(col,'del')?`<button class="btn del" type="button" data-act="del" data-c="${col}" data-id="${esc(id)}">Eliminar</button>`:''}</div></form>`);
+}
+async function submit(){
+  if(!modal||modal.kind!=='form')return;
+  if(!db){toast('No hay conexión con la base de datos.');return}
+  if(!need(modal.col))return;
+  const sp=SPEC[modal.col];const{vals,files}=readForm(sp,modal.old);
+  for(const f of sp.f)if(f.req&&!(f.edit&&!modal.isEdit)&&!vals[f.n]){toast('Falta: '+f.l);return}
+  const b=$('#savebtn');b.disabled=true;b.textContent='Guardando…';
+  try{
+    for(const n in files){if(!assets)break;b.textContent='Subiendo foto…';const r=await assets.upload(await shrink(files[n]));vals[n]=r.id}
+    if(modal.col==='errores'&&vals.corregido&&!vals.fechaCorr)vals.fechaCorr=today();
+    const obj={...(modal.old||{}),...vals,id:modal.id,upd:Date.now()};
+    if(modal.isEdit)obj.editadoPor=me.nombre;else obj.por=me.nombre;
+    await db.doc(modal.col+'/'+modal.id).set(obj);
+    if(modal.col==='revisiones'){try{localStorage.setItem('sofer',vals.sofer)}catch(e){}lastSofer=vals.sofer}
+    close();toast('Guardado');
+  }catch(e){b.disabled=false;b.textContent='Guardar';if(/PIN/.test(e?.message||'')){me=null;setTok('');render()}toast('No se pudo guardar: '+(e?.message||e))}
+}
+function askDel(col,id){
+  modal={kind:'del',col,id};
+  show(`<div class="top"><h2>¿Eliminar?</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div><p>Se borra este registro de ${esc(SPEC[col]?.t||'colaborador')} y no se puede recuperar.</p><div class="foot"><button class="btn del" data-act="del-yes" data-c="${col}" data-id="${esc(id)}">Sí, eliminar</button><button class="btn alt" data-act="close">Cancelar</button></div>`);
+}
+async function doDel(col,id){
+  if(!isAdmin())return toast('Solo el administrador puede eliminar');
+  try{if(col==='colab'){await rpc('equipo_delete',{p_token:TOKEN,p_id:id});await Promise.all([loadTeam(),loadPeople()]);render()}else await db.doc(col+'/'+id).delete();close();toast('Eliminado')}catch(e){toast(e.message||'No se pudo eliminar')}}
+async function patch(col,id,ch){const o=S[col].get(id);if(!o||!db||!need(col))return;try{await db.doc(col+'/'+id).set({...o,...ch,editadoPor:me.nombre,upd:Date.now()});toast('Listo')}catch(e){toast('No se pudo guardar')}}
+
+function openDetail(id){
+  const t=S.torot.get(id);if(!t)return;modal={kind:'detail',id};
+  const st=status(t),l=openLoan(id),tdy=today();
+  const ag=list('agenda').filter(a=>a.torahId===id&&a.fecha>=tdy).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const er=list('errores').filter(e=>e.torahId===id).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  const pr=list('prestamos').filter(p=>p.torahId===id).sort((a,b)=>(b.salida||'').localeCompare(a.salida||''));
+  const rv=list('revisiones').filter(r=>(r.torot||[]).includes(id)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  show(`<div class="top"><h2>${esc(t.nombre)}</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+  ${t.foto?`<div class="big">${pic(t.foto)}</div>`:''}
+  <span class="chip ${st.k}">${esc(st.txt)}</span>
+  <dl class="dl"><dt>Salón</dt><dd>${esc(t.salon||'—')}</dd><dt>Se lee</dt><dd>${esc(t.lectura||'—')}</dd><dt>Donado por</dt><dd>${esc(t.donante||'—')}</dd>${t.dedicatoria?`<dt>Dedicatoria</dt><dd>${esc(t.dedicatoria)}</dd>`:''}<dt>Ingreso</dt><dd>${fd(t.ingreso)}</dd><dt>Última revisión</dt><dd>${rv[0]?fd(rv[0].fecha)+' · '+esc(rv[0].sofer):'—'}</dd>${t.notas?`<dt>Notas</dt><dd>${esc(t.notas)}</dd>`:''}</dl>
+  <div class="foot">
+    ${can('torot')?`<button class="btn sm" data-act="edit" data-c="torot" data-id="${esc(id)}">Editar</button>`:''}
+    ${can('prestamos')?(l?`<button class="btn sm alt" data-act="return" data-id="${esc(l.id)}">Marcar devuelto</button>`:`<button class="btn sm alt" data-act="new" data-c="prestamos" data-t="${esc(id)}">Prestar</button>`):''}
+    ${can('agenda')?`<button class="btn sm alt" data-act="new" data-c="agenda" data-t="${esc(id)}">Programar uso</button>`:''}
+    ${can('errores')?`<button class="btn sm alt" data-act="new" data-c="errores" data-t="${esc(id)}">Reportar error</button>`:''}
+  </div>
+  <h4>Próximos usos programados</h4>${ag.length?ag.map(a=>`<div class="mini">${fd(a.fecha)}${a.hora?' '+esc(a.hora):''} · ${esc(a.salon)}${a.motivo?' · '+esc(a.motivo):''}</div>`).join(''):'<div class="mini note">Nada programado.</div>'}
+  <h4>Errores</h4>${er.length?er.map(e=>`<div class="mini"><span class="chip ${e.corregido?'ok':'err'}">${e.corregido?'Corregido '+fd(e.fechaCorr):'Pendiente'}</span> ${fd(e.fecha)} · ${esc(e.ubicacion||'')} — ${esc(e.descripcion)}</div>`).join(''):'<div class="mini note">Sin errores registrados.</div>'}
+  <h4>Préstamos</h4>${pr.length?pr.map(p=>`<div class="mini">${esc(p.destino)}${p.detalle?' · '+esc(p.detalle):''} — ${fd(p.salida)} → ${p.devuelto?fd(p.devuelto):'<b>sin devolver</b>'}</div>`).join(''):'<div class="mini note">Nunca se prestó.</div>'}`);
+}
+
+/* ---------- views ---------- */
+const PIN='<svg class="pin" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0a6 6 0 0 0-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 0 0-6-6z" fill="#d9ae48"/><circle cx="6" cy="6" r="2.2" fill="#071330"/></svg>';
+const TK=c=>`<svg viewBox="0 0 12 18" aria-hidden="true"><path d="M1 6Q6 0 11 6V17H1Z" fill="${c}"/><path d="M6 6V17" stroke="#071330" stroke-width=".7"/></svg>`;
+function renderPlano(){
+  const el=$('#plano');if(!el)return;
+  const ts=list('torot');const by=new Map(),out=new Map();
+  for(const t of ts){const l=openLoan(t.id);const m=l?out:by;const k=l?l.destino:(t.salon||'Sin salón');m.set(k,(m.get(k)||[]).concat(t))}
+  const tks=(arr,c)=>arr.slice(0,10).map(t=>TK(status(t).k==='err'?'#ff8a93':c)).join('')+(arr.length>10?` +${arr.length-10}`:'')+` <span>${arr.length}</span>`;
+  const rooms=[...by.entries()].sort((a,b)=>b[1].length-a[1].length);
+  el.innerHTML=`<h3>${PIN.replace('class="pin"','')} Dónde están hoy</h3>`+(ts.length?
+   `${rooms.length?`<div class="rooms">${rooms.map(([k,arr],i)=>`<button class="room${rooms.length%2&&i===rooms.length-1?' wide':''}" data-act="sala" data-s="${esc(k)}">${PIN}<b>${esc(k)}</b><span class="tks">${tks(arr,'#e8c766')}</span></button>`).join('')}</div>`:''}
+    ${out.size?`<button class="room out wide" data-act="tab" data-h="prestamos" style="width:100%"><b>Fuera del knis: ${[...out.keys()].map(esc).join(', ')}</b><span class="tks">${tks([...out.values()].flat(),'#ffcf8f')}</span></button>`:''}`
+   :'<p class="vacio">Cuando cargues los sefarim, acá aparece cada salón del knis con los sefarim que tiene, y los que están prestados afuera.</p>');
+}
+function renderStats(){renderPlano();
+  const ts=list('torot');const pre=ts.filter(t=>openLoan(t.id)).length;const pe=list('errores').filter(e=>!e.corregido).length;
+  $('#s1').textContent=ts.length;$('#s2').textContent=ts.length-pre;$('#s3').textContent=pre;$('#s4').textContent=pe;
+  $('#s4').parentElement.classList.toggle('hot',pe>0);
+  const a=document.querySelector('[data-t=errores]');a.innerHTML='Errores'+(pe?` <i>${pe}</i>`:'');
+}
+function vSefarim(){
+  const ql=q.toLowerCase();
+  const ts=list('torot').filter(t=>!ql||[t.nombre,t.salon,t.donante,t.lectura].join(' ').toLowerCase().includes(ql)).sort((a,b)=>(a.salon||'').localeCompare(b.salon||'')||(a.nombre||'').localeCompare(b.nombre||''));
+  return`<div class="head"><h2>Sefarim</h2>${can('torot')?'<button class="btn" data-act="new" data-c="torot">+ Agregar Sefer Torá</button>':''}</div>
+  ${S.torot.size?`<p><input class="search" id="q" type="search" placeholder="Buscar por nombre, salón o donante" value="${esc(q)}"></p>`:`<div class="msg">Todavía no hay sefarim cargados. ${can('torot')?'Empezá agregando el primero con su foto, salón y quién lo donó.':'El administrador tiene que ingresar con su PIN para cargarlos.'}</div>`}
+  <div class="grid">${ts.map(t=>{const st=status(t),pe=pendErr(t.id).length;return`<button class="card" data-act="open" data-id="${esc(t.id)}">
+    <div class="pic">${t.foto?pic(t.foto):MINI}<span class="chip ${st.k}">${esc(st.txt)}</span></div>
+    <div class="bd"><h3>${esc(t.nombre)}</h3>
+    <span class="note">${esc(t.salon||'Sin salón')}${t.lectura?' · '+esc(t.lectura):''}</span>
+    ${pe&&st.k!=='err'?`<span class="chip err">${pe} error${pe>1?'es':''} pendiente${pe>1?'s':''}</span>`:''}
+    ${t.donante?`<span class="note">Donado por ${esc(t.donante)}</span>`:''}</div></button>`}).join('')}</div>`;
+}
+function vPrestamos(){
+  const tdy=today();const ps=list('prestamos');
+  const act=ps.filter(p=>!p.devuelto).sort((a,b)=>(a.regreso||'9').localeCompare(b.regreso||'9'));
+  const hist=ps.filter(p=>p.devuelto).sort((a,b)=>b.devuelto.localeCompare(a.devuelto));
+  const row=p=>{const late=!p.devuelto&&p.regreso&&p.regreso<tdy;return`<div class="row"><div><h3>${esc(tname(p.torahId))}</h3>
+    <p><span class="chip prest">${esc(p.destino)}</span> ${p.detalle?esc(p.detalle):''}</p>
+    <p class="note">Salió ${fd(p.salida)} · ${p.devuelto?'Volvió '+fd(p.devuelto):'Vuelve '+fd(p.regreso)}${p.responsable?' · Responsable: '+esc(p.responsable):''}${p.telefono?' · Tel. '+esc(p.telefono):''}${p.por?' · Anotó '+esc(p.por):''}</p>
+    ${late?'<p class="warn">Ya debería haber vuelto</p>':''}${p.notas?`<p class="note">${esc(p.notas)}</p>`:''}</div>
+    <div class="acts">${can('prestamos')?`${p.devuelto?'':`<button class="btn sm" data-act="return" data-id="${esc(p.id)}">Devuelto hoy</button>`}<button class="btn sm alt" data-act="edit" data-c="prestamos" data-id="${esc(p.id)}">Editar</button>`:''}</div></div>`};
+  return`<div class="head"><h2>Préstamos</h2>${can('prestamos')?'<button class="btn" data-act="new" data-c="prestamos">+ Prestar un Sefer</button>':''}</div>
+  <h4>Fuera del knis ahora (${act.length})</h4>${act.length?act.map(row).join(''):'<p class="note">Todos los sefarim están en el knis.</p>'}
+  ${hist.length?`<details><summary>Historial (${hist.length})</summary>${hist.map(row).join('')}</details>`:''}`;
+}
+function conflicts(a){
+  const w=[];const l=list('prestamos').find(p=>p.torahId===a.torahId&&p.salida&&p.salida<=a.fecha&&(p.devuelto?p.devuelto>=a.fecha:(!p.regreso||p.regreso>=a.fecha)));
+  if(l)w.push('Ese día el Sefer está prestado ('+l.destino+')');
+  if(list('agenda').some(b=>b.id!==a.id&&b.torahId===a.torahId&&b.fecha===a.fecha&&b.salon!==a.salon))w.push('Está programado en otro salón el mismo día');
+  if(pendErr(a.torahId).some(e=>e.pasul))w.push('Tiene un error sin corregir que impide leerlo');
+  return w;
+}
+function vAgenda(){
+  const tdy=today();const ag=list('agenda');
+  const up=ag.filter(a=>a.fecha>=tdy).sort((a,b)=>(a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||'')));
+  const past=ag.filter(a=>a.fecha<tdy).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const row=a=>{const w=conflicts(a);return`<div class="row"><div><h3>${fd(a.fecha)}${a.hora?' · '+esc(a.hora):''}</h3>
+    <p><b>${esc(tname(a.torahId))}</b> → ${esc(a.salon)}</p>${a.motivo||a.por?`<p class="note">${esc(a.motivo||'')}${a.por?(a.motivo?' · ':'')+'Anotó '+esc(a.por):''}</p>`:''}${w.map(x=>`<p class="warn">${esc(x)}</p>`).join('')}</div>
+    <div class="acts">${can('agenda')?`<button class="btn sm alt" data-act="edit" data-c="agenda" data-id="${esc(a.id)}">Editar</button>`:''}</div></div>`};
+  return`<div class="head"><h2>Agenda</h2>${can('agenda')?'<button class="btn" data-act="new" data-c="agenda">+ Programar uso en un salón</button>':''}</div>
+  <h4>Próximas fechas</h4>${up.length?up.map(row).join(''):'<p class="note">No hay usos programados. Sirve para Bar Mitzvot, Shabat Jatán o cuando un salón necesita un Sefer específico.</p>'}
+  ${past.length?`<details><summary>Fechas pasadas (${past.length})</summary>${past.map(row).join('')}</details>`:''}`;
+}
+function vErrores(){
+  const es=list('errores');
+  const pend=es.filter(e=>!e.corregido).sort((a,b)=>(b.pasul?1:0)-(a.pasul?1:0)||(b.fecha||'').localeCompare(a.fecha||''));
+  const done=es.filter(e=>e.corregido).sort((a,b)=>(b.fechaCorr||'').localeCompare(a.fechaCorr||''));
+  const row=e=>`<div class="row"><div><h3>${esc(tname(e.torahId))}</h3>
+    <p><span class="chip ${e.corregido?'ok':'err'}">${e.corregido?'Corregido el '+fd(e.fechaCorr)+(e.corrigio?' por '+esc(e.corrigio):''):e.pasul?'Pendiente · no se puede leer':'Pendiente'}</span></p>
+    <p>${esc(e.descripcion)}</p>
+    <p class="note">${e.ubicacion?esc(e.ubicacion)+' · ':''}Encontrado ${fd(e.fecha)}${e.encontro?' por '+esc(e.encontro):''}</p>
+    ${e.foto||e.fotoDespues?`<div class="thumbs">${e.foto?`<figure>${pic(e.foto)}Antes</figure>`:''}${e.fotoDespues?`<figure>${pic(e.fotoDespues)}Después</figure>`:''}</div>`:''}</div>
+    <div class="acts">${can('errores')?`${e.corregido?'':`<button class="btn sm" data-act="fix" data-id="${esc(e.id)}">Marcar corregido</button>`}<button class="btn sm alt" data-act="edit" data-c="errores" data-id="${esc(e.id)}">Editar</button>`:''}</div></div>`;
+  return`<div class="head"><h2>Errores</h2>${can('errores')?'<button class="btn" data-act="new" data-c="errores">+ Reportar un error</button>':''}</div>
+  <h4>Pendientes de corregir (${pend.length})</h4>${pend.length?pend.map(row).join(''):'<p class="note">No hay errores pendientes.</p>'}
+  ${done.length?`<details><summary>Corregidos (${done.length})</summary>${done.map(row).join('')}</details>`:''}`;
+}
+function vRevisiones(){
+  const d=new Date();const sat=new Date(d);sat.setDate(d.getDate()+(6-d.getDay()));const sun=new Date(sat);sun.setDate(sat.getDate()-6);
+  const a=ds(sun),b=ds(sat);
+  const rs=list('revisiones').sort((x,y)=>(y.fecha||'').localeCompare(x.fecha||'')||(y.upd||0)-(x.upd||0));
+  const wk=rs.find(r=>r.fecha>=a&&r.fecha<=b);
+  const cr=can('revisiones');
+  return`<div class="head"><h2>Revisión del Sofer</h2>${cr?'<button class="btn" data-act="new" data-c="revisiones">+ Anotar revisión</button>':''}</div>
+  <div class="bigstate ${wk?'yes':'no'}"><div><span class="note">Shabat de esta semana (${fd(b)})</span><b>${wk?'Revisado por '+esc(wk.sofer):'Falta la revisión'}</b>${wk?`<span class="note">${fd(wk.fecha)} · ${(wk.torot||[]).length} sefarim · ${esc(wk.resultado)}</span>`:''}</div>${wk?'':cr?'<button class="btn" data-act="new" data-c="revisiones">Anotar ahora</button>':me?'':'<button class="btn" data-act="login">Ingresar para anotar</button>'}</div>
+  <h4>Registro</h4>${rs.length?rs.map(r=>`<div class="row"><div><h3>${fd(r.fecha)} · ${esc(r.ocasion)}${r.parasha?' '+esc(r.parasha):''}</h3>
+    <p>${esc(r.sofer)} · <span class="chip ${r.resultado==='Todo en orden'?'ok':'err'}">${esc(r.resultado)}</span></p>
+    <p class="note">${(r.torot||[]).map(tname).map(esc).join(', ')||'Sin sefarim marcados'}</p>${r.notas?`<p>${esc(r.notas)}</p>`:''}</div>
+    <div class="acts">${cr?`<button class="btn sm alt" data-act="edit" data-c="revisiones" data-id="${esc(r.id)}">Editar</button>`:''}</div></div>`).join(''):'<p class="note">Todavía no hay revisiones anotadas.</p>'}`;
+}
+function vEquipo(){
+  if(!isAdmin())return'';const cs=TEAM;
+  return`<div class="head"><h2>Equipo</h2><button class="btn" data-act="colab-new">+ Agregar colaborador</button></div>
+  <p class="note">Cada colaborador entra con su nombre y su PIN, y solo puede anotar en lo que le marques. Agregar o editar sefarim, eliminar registros y manejar el equipo es solo del administrador.</p>
+  ${cs.length?cs.map(c=>`<div class="row"><div><h3>${esc(c.nombre)}</h3><p>${(c.permisos||[]).map(p=>`<span class="chip ok">${esc(PERMS.find(x=>x[0]===p)?.[1]||p)}</span>`).join(' ')||'<span class="note">Solo puede ver</span>'}</p>${c.activo===false?'<p class="warn">Desactivado</p>':''}</div><div class="acts"><button class="btn sm alt" data-act="colab-edit" data-id="${esc(c.id)}">Editar</button></div></div>`).join(''):'<p class="note">Todavía no hay colaboradores. Agregá, por ejemplo, al Sofer con permiso de Revisión y Errores.</p>'}
+  <h4>Administrador</h4><div class="row"><div><h3>${esc(me.nombre)}</h3><p class="note">Puede hacer todo.</p></div><div class="acts"><button class="btn sm alt" data-act="admin-edit">Cambiar nombre o PIN</button></div></div>`;
+}
+const VIEWS={sefarim:vSefarim,prestamos:vPrestamos,agenda:vAgenda,errores:vErrores,revisiones:vRevisiones,equipo:vEquipo};
+function render(){
+  renderStats();renderWho();
+  const t=tab==='equipo'&&!isAdmin()?'sefarim':tab;
+  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.t===t));
+  for(const k in VIEWS){const el=$('#v-'+k);el.hidden=k!==t}
+  const el=$('#v-'+t);const f=document.activeElement?.id==='q';
+  el.innerHTML=VIEWS[t]();
+  if(f){const i=$('#q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+  if(modal?.kind==='detail')openDetail(modal.id);
+}
+function setTab(){const h=location.hash.slice(1);tab=VIEWS[h]?h:'sefarim';render()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='close')return close();
+  if(a==='open')return openDetail(b.dataset.id);
+  if(a==='new'){if(!need(b.dataset.c))return;const p=b.dataset.t?{torahId:b.dataset.t}:null;return openForm(b.dataset.c,null,p)}
+  if(a==='edit'){if(!need(b.dataset.c))return;return openForm(b.dataset.c,b.dataset.id)}
+  if(a==='del'){if(!isAdmin())return toast('Solo el administrador puede eliminar');return askDel(b.dataset.c,b.dataset.id)}
+  if(a==='del-yes')return doDel(b.dataset.c,b.dataset.id);
+  if(a==='return')return patch('prestamos',b.dataset.id,{devuelto:today()});
+  if(a==='fix'){if(!need('errores'))return;return openForm('errores',b.dataset.id,{corregido:true,fechaCorr:today()})}
+  if(a==='sala'){q=b.dataset.s==='Sin salón'?'':b.dataset.s;location.hash='#sefarim';render();$('#v-sefarim').scrollIntoView({behavior:'smooth'});return}
+  if(a==='tab'){location.hash='#'+b.dataset.h;$('#v-'+b.dataset.h)?.scrollIntoView({behavior:'smooth'});return}
+  if(a==='login')return openLogin();
+  if(a==='setup')return openSetup();
+  if(a==='logout'){rpc('logout',{p_token:TOKEN}).catch(()=>{});setTok('');me=null;TEAM=[];close();render();return toast('Saliste')}
+  if(a==='colab-new'&&isAdmin())return openColab();
+  if(a==='colab-edit'&&isAdmin())return openColab(b.dataset.id);
+  if(a==='admin-edit'&&isAdmin())return openAdminEdit();
+  if(a==='pin-gen'){const i=$('#c_p');if(i)i.value=easyPin();return}
+  if(a==='pin-copy'){navigator.clipboard.writeText(b.dataset.m).then(()=>toast('Copiado, pegalo en WhatsApp'),()=>toast('No se pudo copiar'));return}
+});
+const FORMS={frm:submit,flogin:doLogin,fsetup:doSetup,fadmin:doAdminEdit,fcolab:saveColab};
+document.addEventListener('submit',e=>{const fn=FORMS[e.target.id];if(fn){e.preventDefault();fn()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)close()});
+addEventListener('hashchange',setTab);
+
+/* ---------- data ---------- */
+async function refresh(){try{await loadAll();loaded=1;$('#status').hidden=true;render()}catch(e){$('#status').hidden=false;$('#status').textContent='No se pudieron cargar los datos. Revisá la conexión a internet.'}}
+async function boot(){
+  setTab();
+  await Promise.all([loadPeople(),(async()=>{if(TOKEN){try{me=await rpc('whoami',{p_token:TOKEN})}catch(e){me=null}if(!me)setTok('')}})()]);
+  await loadTeam();
+  await refresh();
+  setInterval(()=>{if(document.visibilityState==='visible'&&$('#sheet').hidden)refresh()},60000);
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#sheet').hidden)refresh()});
+}
+boot();
+}
+</script>
+</body>
+</html>
