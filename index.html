@@ -109,6 +109,7 @@ nav.tabs i{font-style:normal;font-size:12px;background:var(--red);color:#fff;bor
 </style>
 <nav class="tabs"><div class="scroll" id="tabs">
   <a href="#sefarim" data-t="sefarim">Sefarim</a>
+  <a href="#lecturas" data-t="lecturas">Lecturas</a>
   <a href="#prestamos" data-t="prestamos">Préstamos</a>
   <a href="#agenda" data-t="agenda">Agenda</a>
   <a href="#errores" data-t="errores">Errores</a>
@@ -118,6 +119,19 @@ nav.tabs i{font-style:normal;font-size:12px;background:var(--red);color:#fff;bor
 
 <style>
 main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+.lrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.5fr) 44px;gap:6px;margin-bottom:6px;align-items:center}
+.lrow input,.lrow select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;min-height:44px}
+@media(max-width:560px){.lrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.lrow select{grid-column:1/3;grid-row:2}.lrow .x{grid-row:1/3;grid-column:3}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.lf{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:5px 0;margin:0}
+.lf span{color:var(--soft)}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;padding:8px;border-bottom:1px solid var(--line)}th{color:var(--soft);font-weight:500;font-size:13px}
+.lnk{border:0;background:none;color:var(--acc);padding:0;font:inherit;text-decoration:underline;cursor:pointer;text-align:start}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-inline-start:2px solid var(--line)}
+.ev{position:relative;padding:6px 0 6px 6px;font-size:15px}
+.ev::before{content:"";position:absolute;inset-inline-start:-21px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.ev.err::before{background:var(--red)}.ev.prest::before{background:var(--amb)}.ev.ok::before{background:var(--acc)}
+.ev span{display:block;color:var(--soft);font-size:13px}
 .firma{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--soft);font-size:13px}
 .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .head h2{font-size:32px;color:light-dark(#13285e,#f4dc92)}
@@ -165,6 +179,7 @@ details summary{cursor:pointer;color:var(--soft);font-weight:600;margin:18px 0 8
   <section id="v-agenda" hidden></section>
   <section id="v-errores" hidden></section>
   <section id="v-revisiones" hidden></section>
+  <section id="v-lecturas" hidden></section>
   <section id="v-equipo" hidden></section>
   <footer class="firma">Páginas Web Zaqui Juejati</footer>
 </main>
@@ -202,7 +217,7 @@ details summary{cursor:pointer;color:var(--soft);font-weight:600;margin:18px 0 8
 
 <script>
 {
-const COLS=['torot','prestamos','agenda','errores','revisiones'];
+const COLS=['torot','prestamos','agenda','errores','revisiones','lecturas'];
 const S={};COLS.forEach(c=>S[c]=new Map());
 let db=null,assets=null,tab='sefarim',modal=null,q='',loaded=0;
 const $=s=>document.querySelector(s);
@@ -248,7 +263,7 @@ async function loadAll(){
 
 /* ---------- roles y PIN ---------- */
 let me=null,PEOPLE=null,TEAM=[];
-const PERMS=[['prestamos','Préstamos'],['agenda','Agenda'],['errores','Errores'],['revisiones','Revisión del Sofer']];
+const PERMS=[['lecturas','Lecturas de la perashá'],['prestamos','Préstamos'],['agenda','Agenda'],['errores','Errores'],['revisiones','Revisión del Sofer']];
 const isAdmin=()=>me?.rol==='admin';
 const can=(col,act)=>{if(!me)return false;if(me.rol==='admin')return true;if(act==='del'||col==='torot')return false;return(me.permisos||[]).includes(col)};
 const okPin=p=>/^\d{3,8}$/.test(p);
@@ -353,6 +368,7 @@ const SPEC={
  torot:{t:'Sefer Torá',f:[
   {n:'nombre',l:'Nombre o identificación',req:1},
   {n:'salon',l:'Salón donde está',list:1},
+  {n:'piso',l:'Piso',list:1},
   {n:'lectura',l:'Cuándo se lee (ej. Shabat Shajarit, lunes y jueves)'},
   {n:'donante',l:'Quién lo donó'},
   {n:'dedicatoria',l:'Dedicatoria / Leilui nishmat'},
@@ -411,7 +427,7 @@ function field(f,v,isEdit){
     return`<div class="fld"><label>${esc(f.l)}</label><div class="checks" id="${id}">${ts.length?ts.map((t,i)=>`<label><input type="checkbox" id="${id}_${i}" data-v="${esc(t.id)}"${sel.includes(t.id)?' checked':''}>${esc(t.nombre)}${openLoan(t.id)?' <span class="note">(prestado)</span>':''}</label>`).join(''):'<span class="note">Primero cargá los sefarim.</span>'}</div></div>`}
   if(f.t==='photo')return`<div class="fld">${lab}<div class="ph">${v?pic(v):''}${assets?`<input type="file" accept="image/*" id="${id}">`:'<span class="note">Para subir fotos hace falta permiso de editor en esta página.</span>'}</div></div>`;
   const dl=f.list?` list="dl_${f.n}"`:'';
-  const opts=f.list?`<datalist id="dl_${f.n}">${[...new Set(list('torot').map(t=>t.salon).concat(list('agenda').map(a=>a.salon)).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`:'';
+  const opts=f.list?dlist(f.n):'';
   return`<div class="fld">${lab}<input id="${id}" type="${f.t||'text'}" value="${esc(v)}"${dl}>${opts}</div>`;
 }
 function readForm(spec,old){
@@ -477,7 +493,7 @@ function openDetail(id){
   show(`<div class="top"><h2>${esc(t.nombre)}</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
   ${t.foto?`<div class="big">${pic(t.foto)}</div>`:''}
   <span class="chip ${st.k}">${esc(st.txt)}</span>
-  <dl class="dl"><dt>Salón</dt><dd>${esc(t.salon||'—')}</dd><dt>Se lee</dt><dd>${esc(t.lectura||'—')}</dd><dt>Donado por</dt><dd>${esc(t.donante||'—')}</dd>${t.dedicatoria?`<dt>Dedicatoria</dt><dd>${esc(t.dedicatoria)}</dd>`:''}<dt>Ingreso</dt><dd>${fd(t.ingreso)}</dd><dt>Última revisión</dt><dd>${rv[0]?fd(rv[0].fecha)+' · '+esc(rv[0].sofer):'—'}</dd>${t.notas?`<dt>Notas</dt><dd>${esc(t.notas)}</dd>`:''}</dl>
+  <dl class="dl"><dt>Salón</dt><dd>${esc(salonDe(t)||'—')}</dd><dt>Última lectura</dt><dd>${(()=>{const e=historialSefer(id).find(x=>x.k==='lec');return e?fd(e.f)+' · '+esc(e.x.replace(/^Lectura /,'')):'—'})()}</dd><dt>Se lee</dt><dd>${esc(t.lectura||'—')}</dd><dt>Donado por</dt><dd>${esc(t.donante||'—')}</dd>${t.dedicatoria?`<dt>Dedicatoria</dt><dd>${esc(t.dedicatoria)}</dd>`:''}<dt>Ingreso</dt><dd>${fd(t.ingreso)}</dd><dt>Última revisión</dt><dd>${rv[0]?fd(rv[0].fecha)+' · '+esc(rv[0].sofer):'—'}</dd>${t.notas?`<dt>Notas</dt><dd>${esc(t.notas)}</dd>`:''}</dl>
   <div class="foot">
     ${can('torot')?`<button class="btn sm" data-act="edit" data-c="torot" data-id="${esc(id)}">Editar</button>`:''}
     ${can('prestamos')?(l?`<button class="btn sm alt" data-act="return" data-id="${esc(l.id)}">Marcar devuelto</button>`:`<button class="btn sm alt" data-act="new" data-c="prestamos" data-t="${esc(id)}">Prestar</button>`):''}
@@ -485,8 +501,113 @@ function openDetail(id){
     ${can('errores')?`<button class="btn sm alt" data-act="new" data-c="errores" data-t="${esc(id)}">Reportar error</button>`:''}
   </div>
   <h4>Próximos usos programados</h4>${ag.length?ag.map(a=>`<div class="mini">${fd(a.fecha)}${a.hora?' '+esc(a.hora):''} · ${esc(a.salon)}${a.motivo?' · '+esc(a.motivo):''}</div>`).join(''):'<div class="mini note">Nada programado.</div>'}
-  <h4>Errores</h4>${er.length?er.map(e=>`<div class="mini"><span class="chip ${e.corregido?'ok':'err'}">${e.corregido?'Corregido '+fd(e.fechaCorr):'Pendiente'}</span> ${fd(e.fecha)} · ${esc(e.ubicacion||'')} — ${esc(e.descripcion)}</div>`).join(''):'<div class="mini note">Sin errores registrados.</div>'}
-  <h4>Préstamos</h4>${pr.length?pr.map(p=>`<div class="mini">${esc(p.destino)}${p.detalle?' · '+esc(p.detalle):''} — ${fd(p.salida)} → ${p.devuelto?fd(p.devuelto):'<b>sin devolver</b>'}</div>`).join(''):'<div class="mini note">Nunca se prestó.</div>'}`);
+  <h4>Historial de este Sefer</h4>${histHtml(id)}`);
+}
+
+/* ---------- lecturas de la perashá ---------- */
+const OCAS_L=['Shabat','Lunes','Jueves','Rosh Jodesh','Fiesta','Ayuno','Minjá de Shabat','Otra'];
+const PISOS=['Planta baja','1° piso','2° piso','Subsuelo'];
+const lugar=(s,p)=>[s,p].filter(Boolean).join(' · ');
+const salonDe=t=>lugar(t.salon,t.piso);
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ds(new Date(y,m-1,d+n))};
+const shabatDe=s=>{const[y,m,d]=s.split('-').map(Number);const x=new Date(y,m-1,d);return addDays(s,(6-x.getDay()+7)%7)};
+const HEB={};
+async function hebcal(fecha){
+  if(HEB[fecha])return HEB[fecha];
+  const u=`https://www.hebcal.com/hebcal?v=1&cfg=json&s=on&maj=on&min=on&i=off&lg=s&start=${fecha}&end=${addDays(fecha,6)}`;
+  try{const j=await(await fetch(u)).json();const it=j.items||[];
+    const par=it.find(x=>x.category==='parashat');const fi=it.find(x=>x.category==='holiday'&&x.date.slice(0,10)===fecha);
+    HEB[fecha]={parasha:par?par.title.replace(/^Parashat\s+/,''):'',fiesta:fi?fi.title:''};}catch(e){HEB[fecha]={parasha:'',fiesta:''}}
+  return HEB[fecha];
+}
+let salSel='';
+function vals(n){
+  const L=list('lecturas').flatMap(l=>l.filas||[]);
+  const base=n==='piso'?PISOS:[];
+  return[...new Set(base.concat(list('torot').map(t=>t[n]),L.map(f=>f[n]),n==='salon'?list('agenda').map(a=>a.salon):[]).filter(Boolean))];
+}
+const dlist=n=>`<datalist id="dl_${n}">${vals(n).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
+function lastUse(salon,piso){
+  const ls=list('lecturas').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  for(const l of ls)for(const f of l.filas||[])if(f.salon===salon&&(f.piso||'')===(piso||''))return f.torahId;
+  return'';
+}
+function torahOpts(v){return'<option value="">Elegí el Sefer…</option>'+list('torot').sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||'')).map(t=>`<option value="${esc(t.id)}"${t.id===v?' selected':''}>${esc(t.nombre)}${openLoan(t.id)?' (prestado)':''}</option>`).join('')}
+function rowHtml(f){return`<div class="lrow"><input class="l_s" list="dl_salon" placeholder="Salón" value="${esc(f.salon)}" aria-label="Salón"><input class="l_p" list="dl_piso" placeholder="Piso" value="${esc(f.piso)}" aria-label="Piso"><select class="l_t" aria-label="Sefer">${torahOpts(f.torahId)}</select><button type="button" class="x" data-act="lect-del-row" aria-label="Quitar">×</button></div>`}
+function defaultRows(){
+  const seen=new Map();
+  for(const t of list('torot')){if(openLoan(t.id)||!t.salon)continue;const k=t.salon+'|'+(t.piso||'');if(!seen.has(k))seen.set(k,{salon:t.salon,piso:t.piso||'',torahId:''})}
+  const rows=[...seen.values()].sort((a,b)=>lugar(a.salon,a.piso).localeCompare(lugar(b.salon,b.piso)));
+  rows.forEach(r=>{r.torahId=lastUse(r.salon,r.piso)||list('torot').find(t=>t.salon===r.salon&&(t.piso||'')===r.piso&&!openLoan(t.id))?.id||''});
+  return rows.length?rows:[{salon:'',piso:'',torahId:''}];
+}
+function openLectura(id){
+  const old=id?S.lecturas.get(id):null;modal={kind:'lect',id:id||newId(),old};
+  const fecha=old?.fecha||shabatDe(today());
+  show(`<div class="top"><h2>${old?'Editar':'Anotar'} lectura</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+  <form id="flect">
+   <div class="two"><div class="fld"><label for="lc_f">Fecha *</label><input id="lc_f" type="date" value="${esc(fecha)}"></div>
+   <div class="fld"><label for="lc_o">Lectura</label><select id="lc_o">${OCAS_L.map(o=>`<option${o===(old?.ocasion||'Shabat')?' selected':''}>${esc(o)}</option>`).join('')}</select></div></div>
+   <div class="fld"><label for="lc_p">Perashá / fiesta</label><input id="lc_p" value="${esc(old?.parasha||'')}" placeholder="Se completa sola según la fecha"></div>
+   <div class="fld"><label>Qué Sefer se usó en cada salón y piso</label><div id="lc_rows">${(old?.filas?.length?old.filas:defaultRows()).map(rowHtml).join('')}</div>
+   <button type="button" class="btn alt sm" data-act="lect-add-row" style="margin-top:8px">+ Agregar salón</button>${dlist('salon')}${dlist('piso')}</div>
+   <div class="fld"><label for="lc_n">Notas</label><textarea id="lc_n" rows="2">${esc(old?.notas||'')}</textarea></div>
+   ${old?.por?`<p class="note">Anotado por ${esc(old.por)}${old.editadoPor?' · última edición: '+esc(old.editadoPor):''}</p>`:''}
+   <div class="foot"><button class="btn" type="submit" id="lc_btn">Guardar</button><button class="btn alt" type="button" data-act="close">Cancelar</button>${old&&isAdmin()?`<button class="btn del" type="button" data-act="del" data-c="lecturas" data-id="${esc(old.id)}">Eliminar</button>`:''}</div>
+  </form>`);
+  if(!old?.parasha)autoParasha();
+}
+async function autoParasha(){
+  const f=$('#lc_f')?.value,p=$('#lc_p');if(!f||!p)return;
+  if(p.value&&!p.dataset.auto)return;
+  const h=await hebcal(f);if(!$('#lc_p'))return;
+  const oc=$('#lc_o').value;const v=(oc==='Fiesta'||oc==='Rosh Jodesh'||oc==='Ayuno')&&h.fiesta?h.fiesta:(h.parasha||h.fiesta);
+  if(v){p.value=v;p.dataset.auto='1'}
+}
+async function saveLectura(){
+  if(!need('lecturas'))return;
+  const filas=[...document.querySelectorAll('#lc_rows .lrow')].map(r=>({salon:r.querySelector('.l_s').value.trim(),piso:r.querySelector('.l_p').value.trim(),torahId:r.querySelector('.l_t').value})).filter(f=>f.torahId||f.salon);
+  const fecha=$('#lc_f').value;if(!fecha)return toast('Falta la fecha');
+  if(!filas.some(f=>f.torahId))return toast('Elegí al menos un Sefer');
+  if(filas.some(f=>f.torahId&&!f.salon))return toast('Falta el salón en alguna fila');
+  const b=$('#lc_btn');b.disabled=true;b.textContent='Guardando…';
+  try{await db.doc('lecturas/'+modal.id).set({...(modal.old||{}),fecha,ocasion:$('#lc_o').value,parasha:$('#lc_p').value.trim(),filas:filas.filter(f=>f.torahId),notas:$('#lc_n').value.trim()});close();toast('Lectura guardada')}
+  catch(e){b.disabled=false;b.textContent='Guardar';toast('No se pudo guardar: '+e.message)}
+}
+const titL=l=>`${fd(l.fecha)} · ${esc(l.ocasion||'')}${l.parasha?' · <b>'+esc(l.parasha)+'</b>':''}`;
+function vLecturas(){
+  const ls=list('lecturas').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.upd||0)-(a.upd||0));
+  const sh=shabatDe(today()),ini=addDays(sh,-6);
+  const wk=ls.find(l=>l.fecha>=ini&&l.fecha<=sh&&l.ocasion==='Shabat');
+  const hp=HEB[sh];if(!hp)hebcal(sh).then(()=>{if(tab==='lecturas')render()});
+  const cl=can('lecturas');
+  const card=l=>`<div class="row"><div><h3>${titL(l)}</h3>${(l.filas||[]).map(f=>`<p class="lf"><span>${esc(lugar(f.salon,f.piso))}</span><b>${esc(tname(f.torahId))}</b></p>`).join('')}${l.notas?`<p class="note">${esc(l.notas)}</p>`:''}${l.por?`<p class="note">Anotó ${esc(l.por)}</p>`:''}</div><div class="acts">${cl?`<button class="btn sm alt" data-act="lect-edit" data-id="${esc(l.id)}">Editar</button>`:''}</div></div>`;
+  const sals=vals('salon').map(s=>s);
+  const pairs=[...new Set(ls.flatMap(l=>(l.filas||[]).map(f=>lugar(f.salon,f.piso))))].sort();
+  if(salSel&&!pairs.includes(salSel))salSel='';
+  const hist=salSel?ls.flatMap(l=>(l.filas||[]).filter(f=>lugar(f.salon,f.piso)===salSel).map(f=>({l,f}))):[];
+  return`<div class="head"><h2>Lecturas de la perashá</h2>${cl?'<button class="btn" data-act="lect-new">+ Anotar lectura</button>':''}</div>
+  <div class="bigstate ${wk?'yes':'no'}"><div><span class="note">Shabat ${fd(sh)}${hp?.parasha?' · Perashat '+esc(hp.parasha):''}</span><b>${wk?'Lectura anotada':'Falta anotar qué Sefer se lee'}</b>${wk?`<span class="note">${(wk.filas||[]).length} ${(wk.filas||[]).length===1?'salón':'salones'}</span>`:''}</div>${wk?(cl?`<button class="btn alt" data-act="lect-edit" data-id="${esc(wk.id)}">Ver / editar</button>`:''):cl?'<button class="btn" data-act="lect-new">Anotar ahora</button>':me?'':'<button class="btn" data-act="login">Ingresar para anotar</button>'}</div>
+  <h4>Historial por salón</h4>
+  ${pairs.length?`<p><select id="hsal" class="search"><option value="">Elegí un salón…</option>${pairs.map(p=>`<option${p===salSel?' selected':''}>${esc(p)}</option>`).join('')}</select></p>
+  ${salSel?(hist.length?`<div class="tbl"><table class="stack"><thead><tr><th>Fecha</th><th>Lectura</th><th>Perashá</th><th>Sefer</th></tr></thead><tbody>${hist.map(({l,f})=>`<tr><td>${fd(l.fecha)}</td><td>${esc(l.ocasion||'')}</td><td>${esc(l.parasha||'')}</td><td><button class="lnk" data-act="open" data-id="${esc(f.torahId)}">${esc(tname(f.torahId))}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Sin lecturas en este salón.</p>'):''}`:'<p class="note">Cuando anotes lecturas, acá vas a ver qué Sefer se usó en cada salón, semana por semana.</p>'}
+  <h4>Registro semana por semana</h4>${ls.length?ls.slice(0,15).map(card).join('')+(ls.length>15?`<details><summary>Anteriores (${ls.length-15})</summary>${ls.slice(15).map(card).join('')}</details>`:''):'<p class="note">Todavía no hay lecturas anotadas.</p>'}`;
+}
+function historialSefer(id){
+  const t=S.torot.get(id);const ev=[];
+  if(t?.ingreso)ev.push({f:t.ingreso,k:'ok',x:'Ingresó al knis'+(t.donante?' · donado por '+t.donante:'')});
+  for(const l of list('lecturas'))for(const f of l.filas||[])if(f.torahId===id)ev.push({f:l.fecha,k:'lec',x:`Lectura ${l.ocasion||''}${l.parasha?' · '+l.parasha:''} · ${lugar(f.salon,f.piso)}`});
+  for(const p of list('prestamos'))if(p.torahId===id){ev.push({f:p.salida,k:'prest',x:`Prestado · ${p.destino}${p.detalle?' · '+p.detalle:''}`});if(p.devuelto)ev.push({f:p.devuelto,k:'ok',x:`Volvió de ${p.destino}`})}
+  for(const e of list('errores'))if(e.torahId===id){ev.push({f:e.fecha,k:'err',x:`Pisul encontrado${e.ubicacion?' · '+e.ubicacion:''}: ${e.descripcion||''}`});if(e.corregido)ev.push({f:e.fechaCorr,k:'ok',x:'Pisul corregido'+(e.corrigio?' por '+e.corrigio:'')})}
+  for(const r of list('revisiones'))if((r.torot||[]).includes(id))ev.push({f:r.fecha,k:r.resultado==='Todo en orden'?'ok':'err',x:`Revisión del Sofer ${r.sofer||''} · ${r.resultado||''}`});
+  for(const a of list('agenda'))if(a.torahId===id&&a.fecha<today())ev.push({f:a.fecha,k:'lec',x:`Uso programado · ${a.salon}${a.motivo?' · '+a.motivo:''}`});
+  return ev.filter(e=>e.f).sort((a,b)=>b.f.localeCompare(a.f));
+}
+const LBL={ok:'',lec:'',prest:'',err:''};
+function histHtml(id){
+  const ev=historialSefer(id);if(!ev.length)return'<div class="mini note">Todavía no hay historial.</div>';
+  const li=e=>`<li class="ev ${e.k}"><span>${fd(e.f)}</span>${esc(e.x)}</li>`;
+  return`<ul class="tl">${ev.slice(0,25).map(li).join('')}</ul>${ev.length>25?`<details><summary>Ver todo (${ev.length})</summary><ul class="tl">${ev.slice(25).map(li).join('')}</ul></details>`:''}`;
 }
 
 /* ---------- views ---------- */
@@ -495,7 +616,7 @@ const TK=c=>`<svg viewBox="0 0 12 18" aria-hidden="true"><path d="M1 6Q6 0 11 6V
 function renderPlano(){
   const el=$('#plano');if(!el)return;
   const ts=list('torot');const by=new Map(),out=new Map();
-  for(const t of ts){const l=openLoan(t.id);const m=l?out:by;const k=l?l.destino:(t.salon||'Sin salón');m.set(k,(m.get(k)||[]).concat(t))}
+  for(const t of ts){const l=openLoan(t.id);const m=l?out:by;const k=l?l.destino:(salonDe(t)||'Sin salón');m.set(k,(m.get(k)||[]).concat(t))}
   const tks=(arr,c)=>arr.slice(0,10).map(t=>TK(status(t).k==='err'?'#ff8a93':c)).join('')+(arr.length>10?` +${arr.length-10}`:'')+` <span>${arr.length}</span>`;
   const rooms=[...by.entries()].sort((a,b)=>b[1].length-a[1].length);
   el.innerHTML=`<h3>${PIN.replace('class="pin"','')} Dónde están hoy</h3>`+(ts.length?
@@ -511,13 +632,13 @@ function renderStats(){renderPlano();
 }
 function vSefarim(){
   const ql=q.toLowerCase();
-  const ts=list('torot').filter(t=>!ql||[t.nombre,t.salon,t.donante,t.lectura].join(' ').toLowerCase().includes(ql)).sort((a,b)=>(a.salon||'').localeCompare(b.salon||'')||(a.nombre||'').localeCompare(b.nombre||''));
+  const ts=list('torot').filter(t=>!ql||[t.nombre,t.salon,t.piso,t.donante,t.lectura].join(' ').toLowerCase().includes(ql)).sort((a,b)=>(a.salon||'').localeCompare(b.salon||'')||(a.nombre||'').localeCompare(b.nombre||''));
   return`<div class="head"><h2>Sefarim</h2>${can('torot')?'<button class="btn" data-act="new" data-c="torot">+ Agregar Sefer Torá</button>':''}</div>
   ${S.torot.size?`<p><input class="search" id="q" type="search" placeholder="Buscar por nombre, salón o donante" value="${esc(q)}"></p>`:`<div class="msg">Todavía no hay sefarim cargados. ${can('torot')?'Empezá agregando el primero con su foto, salón y quién lo donó.':'El administrador tiene que ingresar con su PIN para cargarlos.'}</div>`}
   <div class="grid">${ts.map(t=>{const st=status(t),pe=pendErr(t.id).length;return`<button class="card" data-act="open" data-id="${esc(t.id)}">
     <div class="pic">${t.foto?pic(t.foto):MINI}<span class="chip ${st.k}">${esc(st.txt)}</span></div>
     <div class="bd"><h3>${esc(t.nombre)}</h3>
-    <span class="note">${esc(t.salon||'Sin salón')}${t.lectura?' · '+esc(t.lectura):''}</span>
+    <span class="note">${esc(salonDe(t)||'Sin salón')}${t.lectura?' · '+esc(t.lectura):''}</span>
     ${pe&&st.k!=='err'?`<span class="chip err">${pe} error${pe>1?'es':''} pendiente${pe>1?'s':''}</span>`:''}
     ${t.donante?`<span class="note">Donado por ${esc(t.donante)}</span>`:''}</div></button>`}).join('')}</div>`;
 }
@@ -586,7 +707,7 @@ function vEquipo(){
   ${cs.length?cs.map(c=>`<div class="row"><div><h3>${esc(c.nombre)}</h3><p>${(c.permisos||[]).map(p=>`<span class="chip ok">${esc(PERMS.find(x=>x[0]===p)?.[1]||p)}</span>`).join(' ')||'<span class="note">Solo puede ver</span>'}</p>${c.activo===false?'<p class="warn">Desactivado</p>':''}</div><div class="acts"><button class="btn sm alt" data-act="colab-edit" data-id="${esc(c.id)}">Editar</button></div></div>`).join(''):'<p class="note">Todavía no hay colaboradores. Agregá, por ejemplo, al Sofer con permiso de Revisión y Errores.</p>'}
   <h4>Administrador</h4><div class="row"><div><h3>${esc(me.nombre)}</h3><p class="note">Puede hacer todo.</p></div><div class="acts"><button class="btn sm alt" data-act="admin-edit">Cambiar nombre o PIN</button></div></div>`;
 }
-const VIEWS={sefarim:vSefarim,prestamos:vPrestamos,agenda:vAgenda,errores:vErrores,revisiones:vRevisiones,equipo:vEquipo};
+const VIEWS={sefarim:vSefarim,lecturas:vLecturas,prestamos:vPrestamos,agenda:vAgenda,errores:vErrores,revisiones:vRevisiones,equipo:vEquipo};
 function render(){
   renderStats();renderWho();
   const t=tab==='equipo'&&!isAdmin()?'sefarim':tab;
@@ -618,11 +739,16 @@ document.addEventListener('click',e=>{
   if(a==='colab-new'&&isAdmin())return openColab();
   if(a==='colab-edit'&&isAdmin())return openColab(b.dataset.id);
   if(a==='admin-edit'&&isAdmin())return openAdminEdit();
+  if(a==='lect-new')return need('lecturas')&&openLectura();
+  if(a==='lect-edit')return need('lecturas')&&openLectura(b.dataset.id);
+  if(a==='lect-add-row'){$('#lc_rows').insertAdjacentHTML('beforeend',rowHtml({salon:'',piso:'',torahId:''}));return}
+  if(a==='lect-del-row'){b.closest('.lrow').remove();return}
   if(a==='pin-gen'){const i=$('#c_p');if(i)i.value=easyPin();return}
   if(a==='pin-copy'){navigator.clipboard.writeText(b.dataset.m).then(()=>toast('Copiado, pegalo en WhatsApp'),()=>toast('No se pudo copiar'));return}
 });
-const FORMS={frm:submit,flogin:doLogin,fsetup:doSetup,fadmin:doAdminEdit,fcolab:saveColab};
+const FORMS={flect:saveLectura,frm:submit,flogin:doLogin,fsetup:doSetup,fadmin:doAdminEdit,fcolab:saveColab};
 document.addEventListener('submit',e=>{const fn=FORMS[e.target.id];if(fn){e.preventDefault();fn()}});
+document.addEventListener('change',e=>{if(e.target.id==='hsal'){salSel=e.target.value;render()}if(e.target.id==='lc_f'||e.target.id==='lc_o'){const p=$('#lc_p');if(p&&(!p.value||p.dataset.auto)){p.value='';p.dataset.auto='1'}autoParasha()}if(e.target.id==='lc_p')delete e.target.dataset.auto});
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)close()});
