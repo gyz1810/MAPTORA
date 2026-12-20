@@ -63,9 +63,10 @@ button{cursor:pointer}
 .stats span{font-size:13px;color:#d6e0f2}
 .stats .hot b{color:#ff8a93}
 .arches{height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='18'%3E%3Cpath d='M2 18V11C2 6 6 3 12 0C18 3 22 6 22 11V18' fill='none' stroke='%23d9ae48' stroke-opacity='.7'/%3E%3C/svg%3E") repeat-x bottom/24px 18px;margin:0 -16px}
-.cover{position:relative;margin:0 -16px;background:linear-gradient(90deg,#1c3359,#021a40 50%,#011632)}
-.cover img{display:block;width:100%;max-width:1240px;height:auto;margin:0 auto}
-@media(min-width:1241px){.cover img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}}
+.cover{position:relative;margin:0 -16px;background:radial-gradient(70% 80% at 50% 40%,#1d3c86,#071330 75%)}
+.cover{padding:14px 12px 4px}
+.cover img{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+
 .cover .who{position:absolute;top:10px;inset-inline-end:12px}
 .cover .who>span{background:rgba(2,16,40,.7);padding:4px 10px;border-radius:999px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -81,7 +82,7 @@ button{cursor:pointer}
 </style>
 <header class="hero">
   <div class="cover">
-    <img srcset="portada-900.jpg 900w, portada.jpg 1672w" sizes="(max-width:1240px) 100vw, 1240px" src="portada.jpg" width="1672" height="941" alt="MapTorá, Congregación Sefaradí Yesod Hadat: ubicación, cronograma, historial y pisulim de los Sifrei Torá">
+    <img srcset="app-600.webp 600w, app.webp 900w" sizes="(max-width:600px) 94vw, 520px" src="app.webp" width="900" height="900" alt="MapTorá, Congregación Sefaradí Yesod Hadat: plano del knis con la ubicación de cada Sefer Torá">
     <div class="who" id="who"></div>
   </div>
   <h1 class="sr">MapTorá</h1>
